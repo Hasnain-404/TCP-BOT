@@ -9321,9 +9321,29 @@ async def MaiiiinE():
     return None
 
 
+def run_health_server():
+    """Minimal HTTP server to satisfy Render's port binding requirement."""
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    port = int(os.environ.get("PORT", 10000))
+
+    class HealthHandler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"Bot is running!")
+        def log_message(self, format, *args):
+            pass  # Suppress access logs
+
+    server = HTTPServer(("0.0.0.0", port), HealthHandler)
+    print(f"✅ Health server running on port {port}")
+    server.serve_forever()
+
 if __name__ == '__main__':
     multiprocessing.freeze_support()
     init_multiprocessing_state()
+    # Start health check server in background thread (for Render)
+    health_thread = threading.Thread(target=run_health_server, daemon=True)
+    health_thread.start()
     asyncio.run(StarTinG())
     
   
